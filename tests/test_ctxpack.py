@@ -167,6 +167,25 @@ class CLITests(unittest.TestCase):
             code = cli_main([str(root), "--fail-on-secrets", "--format", "json"])
             self.assertEqual(code, 3)
 
+    def test_cli_stats_and_include_exclude_filters(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "keep.py").write_text("print(1)\n", encoding="utf-8")
+            (root / "skip.md").write_text("# skip\n", encoding="utf-8")
+            (root / "secret.py").write_text(
+                'KEY = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz123456"\n',
+                encoding="utf-8",
+            )
+            _, result = pack_repo(
+                root,
+                include_patterns=["*.py"],
+                exclude_patterns=["secret.py"],
+                redact=False,
+            )
+            self.assertEqual([f.rel_path for f in result.files], ["keep.py"])
+            code = cli_main([str(root), "--stats", "--tree-only"])
+            self.assertEqual(code, 0)
+
 
 class MCPServerTests(unittest.TestCase):
     def test_mcp_initialize_list_and_call(self) -> None:

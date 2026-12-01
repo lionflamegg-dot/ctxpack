@@ -82,6 +82,11 @@ def build_parser() -> argparse.ArgumentParser:
         help="Run ctxpack as a stdio MCP (Model Context Protocol) server.",
     )
     parser.add_argument(
+        "--stats",
+        action="store_true",
+        help="Print a per-language file and token breakdown to stderr.",
+    )
+    parser.add_argument(
         "-V",
         "--version",
         action="version",
@@ -126,6 +131,22 @@ def main(argv: list[str] | None = None) -> int:
         )
     else:
         print(rendered)
+
+    if args.stats:
+        by_lang: dict[str, list[int]] = {}
+        for pf in result.files:
+            entry = by_lang.setdefault(pf.language, [0, 0])
+            entry[0] += 1
+            entry[1] += pf.tokens
+        print(
+            f"Stats: {len(result.files)} files, ~{result.total_tokens} tokens, "
+            f"{result.total_redactions} redactions",
+            file=sys.stderr,
+        )
+        for lang, (count, tokens) in sorted(
+            by_lang.items(), key=lambda item: item[1][1], reverse=True
+        ):
+            print(f"  - {lang}: {count} file(s), ~{tokens} tokens", file=sys.stderr)
 
     if args.fail_on_secrets and result.total_redactions > 0:
         print(

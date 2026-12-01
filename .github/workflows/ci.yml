@@ -31,4 +31,17 @@ jobs:
       - name: Smoke test CLI
         env:
           PYTHONPATH: src
-        run: python -m ctxpack . --tree-only --format xml
+        run: python -m ctxpack . --tree-only --format xml --stats
+
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+      - name: Build wheel and sdist
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build
+          ls -lh dist/
