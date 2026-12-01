@@ -1,0 +1,116 @@
+"""Command-line interface for ctxpack."""
+
+from __future__ import annotations
+
+import argparse
+import sys
+from pathlib import Path
+
+from ctxpack import __version__, pack_repo
+
+
+def build_parser() -> argparse.ArgumentParser:
+    parser = argparse.ArgumentParser(
+        prog="ctxpack",
+        description=(
+            "Pack a repository into a token-budgeted, secret-redacted bundle "
+            "for Claude and other LLMs."
+        ),
+    )
+    parser.add_argument(
+        "root",
+        nargs="?",
+        default=".",
+        help="Path to the repository root (default: current directory).",
+    )
+    parser.add_argument(
+        "-f",
+        "--format",
+        choices=("xml", "markdown", "json"),
+        default="xml",
+        help="Output format (default: xml).",
+    )
+    parser.add_argument(
+        "-b",
+        "--budget",
+        type=int,
+        default=None,
+        help="Maximum token budget for the packed bundle.",
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=str,
+        default=None,
+        help="Write output to a file instead of stdout.",
+    )
+    parser.add_argument(
+        "--no-redact",
+        action="store_true",
+        help="Disable automatic secret/credential redaction.",
+    )
+    parser.add_argument(
+        "--diff",
+        action="store_true",
+        help="Only pack files changed in the current git working tree.",
+    )
+    parser.add_argument(
+        "--tree-only",
+        action="store_true",
+        help="Output only the directory tree without file contents.",
+    )
+    parser.add_argument(
+        "--include",
+        action="append",
+        default=None,
+        help="Glob pattern to include (can be specified multiple times).",
+    )
+    parser.add_argument(
+        "--exclude",
+        action="append",
+        default=None,
+        help="Glob pattern to exclude (can be specified multiple times).",
+    )
+    parser.add_argument(
+        "-V",
+        "--version",
+        action="version",
+        version=f"%(prog)s {__version__}",
+    )
+    return parser
+
+
+def main(argv: list[str] | None = None) -> int:
+    parser = build_parser()
+    args = parser.parse_args(argv)
+
+    try:
+        rendered, result = pack_repo(
+            args.root,
+            budget=args.budget,
+            fmt=args.format,
+            redact=not args.no_redact,
+            diff_only=args.diff,
+            tree_only=args.tree_only,
+            include_patterns=args.include,
+            exclude_patterns=args.exclude,
+        )
+    except (FileNotFoundError, ValueError) as exc:
+        print(f"error: {exc}", file=sys.stderr)
+        return 2
+
+    if args.output:
+        Path(args.output).write_text(rendered, encoding="utf-8")
+        print(
+            f"Wrote {len(result.files)} files (~{result.total_tokens} tokens, "
+            f"{result.total_redactions} redactions) to {args.output}",
+            file=sys.stderr,
+        )
+    else:
+        print(rendered)
+
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
