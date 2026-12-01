@@ -30,6 +30,12 @@ Developers sharing code with AI assistants hit three recurring problems:
 ## Installation
 
 ```bash
+pip install git+https://github.com/lionflamegg-dot/ctxpack.git
+```
+
+Or from a local clone:
+
+```bash
 pip install .
 ```
 

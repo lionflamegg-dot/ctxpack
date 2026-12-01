@@ -1,0 +1,6 @@
+- id: ctxpack-check
+  name: ctxpack context bundle check
+  description: Verify repository packs cleanly without leaking secrets
+  entry: ctxpack --tree-only --format xml
+  language: python
+  pass_filenames: false
