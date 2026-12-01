@@ -106,8 +106,16 @@ def _mask_value(raw: str) -> str:
 class SecretScanner:
     """Scans text for known credential patterns and redacts them in place."""
 
-    def __init__(self, rules: tuple[_SecretRule, ...] = _DEFAULT_RULES) -> None:
-        self._rules = rules
+    def __init__(
+        self,
+        rules: tuple[_SecretRule, ...] = _DEFAULT_RULES,
+        extra_patterns: dict[str, str] | None = None,
+    ) -> None:
+        compiled_extra = tuple(
+            _SecretRule(name, re.compile(pattern))
+            for name, pattern in (extra_patterns or {}).items()
+        )
+        self._rules = rules + compiled_extra
 
     def scan_and_redact(self, text: str) -> tuple[str, list[SecretFinding]]:
         """Scan *text* for secrets and return ``(redacted_text, findings)``."""

@@ -186,6 +186,37 @@ class CLITests(unittest.TestCase):
             code = cli_main([str(root), "--stats", "--tree-only"])
             self.assertEqual(code, 0)
 
+    def test_ctxpack_toml_config_and_custom_secret_pattern(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / ".ctxpack.toml").write_text(
+                '[ctxpack]\nformat = "json"\nbudget = 5000\n'
+                'exclude = ["ignored.txt"]\n\n'
+                '[ctxpack.extra_secret_patterns]\n'
+                'internal_token = "INT_[A-Za-z0-9]{12}"\n',
+                encoding="utf-8",
+            )
+            (root / "ignored.txt").write_text("skip me\n", encoding="utf-8")
+            (root / "app.py").write_text('TOKEN = "INT_AbCdEf123456"\n', encoding="utf-8")
+            out = root / "out.json"
+            code = cli_main([str(root), "-o", str(out)])
+            self.assertEqual(code, 0)
+            payload = json.loads(out.read_text(encoding="utf-8"))
+            self.assertEqual(payload["budget"], 5000)
+            self.assertGreaterEqual(payload["total_redactions"], 1)
+            self.assertNotIn("INT_AbCdEf123456", payload["files"][0]["content"])
+            paths = [f["path"] for f in payload["files"]]
+            self.assertNotIn("ignored.txt", paths)
+
+    def test_xml_and_markdown_escaping(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "notes.md").write_text("```python\nprint('<ok & done>')\n```\n", encoding="utf-8")
+            xml_out, res = pack_repo(root, fmt="xml")
+            ET.fromstring(xml_out)
+            md_out = format_bundle(res, fmt="markdown")
+            self.assertIn("````markdown", md_out)
+
 
 class MCPServerTests(unittest.TestCase):
     def test_mcp_initialize_list_and_call(self) -> None:

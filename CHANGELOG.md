@@ -2,6 +2,14 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.3.0] - 2026-11-30
+
+### Added
+- `.ctxpack.toml` project configuration support (`budget`, `format`, `redact`, `fail_on_secrets`, `include`, `exclude`, and `extra_secret_patterns`).
+- Custom regex secret rules via `SecretScanner(extra_patterns=...)` and `pack_repo(..., extra_secret_patterns=...)`.
+- `--stats` CLI flag for per-language file and token breakdowns.
+- CI package-build verification job (`python -m build`) in `.github/workflows/ci.yml`.
+
 ## [0.2.0] - 2026-11-30
 
 ### Added

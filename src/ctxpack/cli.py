@@ -6,7 +6,7 @@ import argparse
 import sys
 from pathlib import Path
 
-from ctxpack import __version__, pack_repo
+from ctxpack import __version__, load_config, pack_repo
 
 
 def build_parser() -> argparse.ArgumentParser:
@@ -27,8 +27,8 @@ def build_parser() -> argparse.ArgumentParser:
         "-f",
         "--format",
         choices=("xml", "markdown", "json"),
-        default="xml",
-        help="Output format (default: xml).",
+        default=None,
+        help="Output format (default: xml or .ctxpack.toml setting).",
     )
     parser.add_argument(
         "-b",
@@ -108,15 +108,24 @@ def main(argv: list[str] | None = None) -> int:
         return serve_stdio()
 
     try:
+        cfg = load_config(args.root)
+        fmt = args.format or cfg.format
+        budget = args.budget if args.budget is not None else cfg.budget
+        redact = False if args.no_redact else cfg.redact
+        include = args.include if args.include is not None else (cfg.include or None)
+        exclude = args.exclude if args.exclude is not None else (cfg.exclude or None)
+        fail_on_secrets = args.fail_on_secrets or cfg.fail_on_secrets
+
         rendered, result = pack_repo(
             args.root,
-            budget=args.budget,
-            fmt=args.format,
-            redact=not args.no_redact,
+            budget=budget,
+            fmt=fmt,
+            redact=redact,
             diff_only=args.diff,
             tree_only=args.tree_only,
-            include_patterns=args.include,
-            exclude_patterns=args.exclude,
+            include_patterns=include,
+            exclude_patterns=exclude,
+            extra_secret_patterns=cfg.extra_secret_patterns or None,
         )
     except (FileNotFoundError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
@@ -148,7 +157,7 @@ def main(argv: list[str] | None = None) -> int:
         ):
             print(f"  - {lang}: {count} file(s), ~{tokens} tokens", file=sys.stderr)
 
-    if args.fail_on_secrets and result.total_redactions > 0:
+    if fail_on_secrets and result.total_redactions > 0:
         print(
             f"error: detected {result.total_redactions} potential secret(s)",
             file=sys.stderr,

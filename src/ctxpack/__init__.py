@@ -1,16 +1,18 @@
 """ctxpack: Token-budgeted, secret-safe codebase packager for LLMs and AI agents."""
 
 from ctxpack.budget import BudgetPlanner, PackedFile, PackResult, estimate_tokens
+from ctxpack.config import ContextConfig, load_config
 from ctxpack.formatter import format_bundle
 from ctxpack.git_utils import get_changed_files
 from ctxpack.scanner import FileEntry, scan_repository
 from ctxpack.secrets import SecretFinding, SecretScanner, redact_secrets
 
-__version__ = "0.2.0"
+__version__ = "0.3.0"
 
 __all__ = [
     "__version__",
     "BudgetPlanner",
+    "ContextConfig",
     "FileEntry",
     "PackResult",
     "PackedFile",
@@ -19,6 +21,7 @@ __all__ = [
     "estimate_tokens",
     "format_bundle",
     "get_changed_files",
+    "load_config",
     "pack_repo",
     "redact_secrets",
     "scan_repository",
@@ -35,6 +38,7 @@ def pack_repo(
     tree_only: bool = False,
     include_patterns: list[str] | None = None,
     exclude_patterns: list[str] | None = None,
+    extra_secret_patterns: dict[str, str] | None = None,
 ) -> tuple[str, PackResult]:
     """Scan, redact, budget-plan, and format a repository into an LLM-ready bundle.
 
@@ -59,7 +63,7 @@ def pack_repo(
         only_paths=changed if diff_only and changed else None,
     )
 
-    scanner = SecretScanner() if redact else None
+    scanner = SecretScanner(extra_patterns=extra_secret_patterns) if redact else None
     planner = BudgetPlanner(token_budget=budget)
     result = planner.pack(
         entries,
