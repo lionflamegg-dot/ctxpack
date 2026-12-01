@@ -6,7 +6,7 @@ from ctxpack.git_utils import get_changed_files
 from ctxpack.scanner import FileEntry, scan_repository
 from ctxpack.secrets import SecretFinding, SecretScanner, redact_secrets
 
-__version__ = "0.1.0"
+__version__ = "0.2.0"
 
 __all__ = [
     "__version__",

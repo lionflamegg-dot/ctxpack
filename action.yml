@@ -1,0 +1,47 @@
+name: "ctxpack — Context Packager & Secret Gate"
+description: "Pack a repository into a token-budgeted, secret-redacted bundle and optionally fail CI on leaked credentials."
+branding:
+  icon: "shield"
+  color: "blue"
+
+inputs:
+  path:
+    description: "Repository path to scan"
+    required: false
+    default: "."
+  format:
+    description: "Output format (xml, markdown, json)"
+    required: false
+    default: "xml"
+  budget:
+    description: "Optional maximum token budget"
+    required: false
+    default: ""
+  output:
+    description: "Output file path"
+    required: false
+    default: "context.xml"
+  fail-on-secrets:
+    description: "Fail the workflow if potential secrets are detected"
+    required: false
+    default: "true"
+
+runs:
+  using: "composite"
+  steps:
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: "3.11"
+
+    - name: Run ctxpack
+      shell: bash
+      run: |
+        ARGS="${{ inputs.path }} --format ${{ inputs.format }} -o ${{ inputs.output }}"
+        if [ -n "${{ inputs.budget }}" ]; then
+          ARGS="$ARGS --budget ${{ inputs.budget }}"
+        fi
+        if [ "${{ inputs.fail-on-secrets }}" = "true" ]; then
+          ARGS="$ARGS --fail-on-secrets"
+        fi
+        PYTHONPATH="${{ github.action_path }}/src" python -m ctxpack $ARGS

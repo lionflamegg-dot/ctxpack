@@ -157,6 +157,58 @@ class CLITests(unittest.TestCase):
             paths = [pf.rel_path for pf in result.files]
             self.assertEqual(paths, ["changed.py"])
 
+    def test_cli_fail_on_secrets_exits_3(self) -> None:
+        with tempfile.TemporaryDirectory() as tmp:
+            root = Path(tmp)
+            (root / "leak.py").write_text(
+                'KEY = "sk-ant-api03-abcdefghijklmnopqrstuvwxyz123456"\n',
+                encoding="utf-8",
+            )
+            code = cli_main([str(root), "--fail-on-secrets", "--format", "json"])
+            self.assertEqual(code, 3)
+
+
+class MCPServerTests(unittest.TestCase):
+    def test_mcp_initialize_list_and_call(self) -> None:
+        from ctxpack.mcp_server import handle_request
+
+        init_resp = handle_request({"jsonrpc": "2.0", "id": 1, "method": "initialize"})
+        self.assertEqual(init_resp["result"]["serverInfo"]["name"], "ctxpack")
+
+        list_resp = handle_request({"jsonrpc": "2.0", "id": 2, "method": "tools/list"})
+        tool_names = [t["name"] for t in list_resp["result"]["tools"]]
+        self.assertEqual(tool_names, ["pack_repository", "scan_secrets"])
+
+        scan_resp = handle_request(
+            {
+                "jsonrpc": "2.0",
+                "id": 3,
+                "method": "tools/call",
+                "params": {
+                    "name": "scan_secrets",
+                    "arguments": {"text": "TOKEN=ghp_1234567890abcdefghijklmnopqr"},
+                },
+            }
+        )
+        payload = json.loads(scan_resp["result"]["content"][0]["text"])
+        self.assertGreaterEqual(payload["redactions"], 1)
+        self.assertNotIn("ghp_1234567890", payload["redacted_text"])
+
+        with tempfile.TemporaryDirectory() as tmp:
+            Path(tmp, "app.py").write_text("x = 1\n", encoding="utf-8")
+            pack_resp = handle_request(
+                {
+                    "jsonrpc": "2.0",
+                    "id": 4,
+                    "method": "tools/call",
+                    "params": {
+                        "name": "pack_repository",
+                        "arguments": {"root": tmp, "format": "xml"},
+                    },
+                }
+            )
+            self.assertIn("Packed 1 files", pack_resp["result"]["content"][0]["text"])
+
 
 if __name__ == "__main__":
     unittest.main()

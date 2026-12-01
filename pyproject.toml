@@ -4,7 +4,7 @@ build-backend = "setuptools.build_meta"
 
 [project]
 name = "ctxpack"
-version = "0.1.0"
+version = "0.2.0"
 description = "Token-budgeted, secret-safe codebase packager for Claude and LLM coding workflows."
 readme = "README.md"
 license = { text = "MIT" }

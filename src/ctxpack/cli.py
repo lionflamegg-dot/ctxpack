@@ -72,6 +72,16 @@ def build_parser() -> argparse.ArgumentParser:
         help="Glob pattern to exclude (can be specified multiple times).",
     )
     parser.add_argument(
+        "--fail-on-secrets",
+        action="store_true",
+        help="Exit with code 3 if any potential secrets are detected.",
+    )
+    parser.add_argument(
+        "--mcp",
+        action="store_true",
+        help="Run ctxpack as a stdio MCP (Model Context Protocol) server.",
+    )
+    parser.add_argument(
         "-V",
         "--version",
         action="version",
@@ -86,6 +96,11 @@ def main(argv: list[str] | None = None) -> int:
 
     parser = build_parser()
     args = parser.parse_args(argv)
+
+    if args.mcp:
+        from ctxpack.mcp_server import serve_stdio
+
+        return serve_stdio()
 
     try:
         rendered, result = pack_repo(
@@ -111,6 +126,13 @@ def main(argv: list[str] | None = None) -> int:
         )
     else:
         print(rendered)
+
+    if args.fail_on_secrets and result.total_redactions > 0:
+        print(
+            f"error: detected {result.total_redactions} potential secret(s)",
+            file=sys.stderr,
+        )
+        return 3
 
     return 0
 

@@ -2,6 +2,13 @@
 
 All notable changes to this project will be documented in this file.
 
+## [0.2.0] - 2026-11-30
+
+### Added
+- Built-in zero-dependency stdio **MCP Server** (`ctxpack --mcp`) exposing `pack_repository` and `scan_secrets` tools for Claude Desktop / Claude Code.
+- `--fail-on-secrets` CLI flag (exits with code `3` when potential credentials are detected).
+- Composite **GitHub Action** (`action.yml`) for running `ctxpack` as a CI secret gate and context generator.
+
 ## [0.1.0] - 2026-11-30
 
 ### Added

@@ -79,6 +79,31 @@ print(f"Packed {len(result.files)} files (~{result.total_tokens} tokens)")
 print(f"Redacted {result.total_redactions} potential secrets")
 ```
 
+## MCP Server (Claude Desktop / Claude Code)
+
+`ctxpack` includes a zero-dependency stdio MCP server exposing `pack_repository` and `scan_secrets`:
+
+```json
+{
+  "mcpServers": {
+    "ctxpack": {
+      "command": "ctxpack",
+      "args": ["--mcp"]
+    }
+  }
+}
+```
+
+## GitHub Action
+
+Use `ctxpack` in CI to fail builds if credentials leak into tracked files:
+
+```yaml
+- uses: lionflamegg-dot/ctxpack@v0.2.0
+  with:
+    fail-on-secrets: "true"
+```
+
 ## Roadmap
 
 - [ ] Tree-sitter / AST symbol-outline fallback for oversized files
